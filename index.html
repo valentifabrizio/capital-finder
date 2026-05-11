@@ -42,7 +42,6 @@
   }
   button.search-btn:hover { background: #c73652; }
   button.search-btn:active { transform: scale(0.97); }
-
   .result {
     display: none; background: rgba(255,255,255,0.07);
     border: 1px solid rgba(255,255,255,0.12);
@@ -53,44 +52,27 @@
   .flag { font-size: 48px; margin-bottom: 10px; }
   .country-name { color: rgba(255,255,255,0.6); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
   .capital { color: #fff; font-size: 2rem; font-weight: 700; margin-bottom: 20px; }
-
   .anthem-section { margin-top: 16px; }
   .anthem-title { color: rgba(255,255,255,0.45); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
-
   .yt-thumb {
-    display: none;
-    position: relative;
-    border-radius: 12px;
-    overflow: hidden;
-    cursor: pointer;
-    text-decoration: none;
+    display: none; position: relative; border-radius: 12px;
+    overflow: hidden; cursor: pointer; text-decoration: none;
   }
   .yt-thumb.visible { display: block; }
-  .yt-thumb img {
-    width: 100%; display: block;
-    border-radius: 12px;
-    transition: opacity 0.2s;
-  }
+  .yt-thumb img { width: 100%; display: block; border-radius: 12px; transition: opacity 0.2s; }
   .yt-thumb:hover img { opacity: 0.8; }
   .yt-play-overlay {
-    position: absolute;
-    top: 50%; left: 50%;
+    position: absolute; top: 50%; left: 50%;
     transform: translate(-50%, -50%);
     width: 60px; height: 60px;
-    background: rgba(255,0,0,0.85);
-    border-radius: 50%;
+    background: rgba(255,0,0,0.85); border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     font-size: 1.5rem;
     box-shadow: 0 4px 16px rgba(0,0,0,0.5);
     transition: transform 0.2s, background 0.2s;
   }
-  .yt-thumb:hover .yt-play-overlay {
-    background: #ff0000;
-    transform: translate(-50%, -50%) scale(1.1);
-  }
-
+  .yt-thumb:hover .yt-play-overlay { background: #ff0000; transform: translate(-50%, -50%) scale(1.1); }
   .anthem-note { color: rgba(255,255,255,0.35); font-size: 0.78rem; margin-top: 10px; }
-
   .error { display: none; color: #ff6b81; font-size: 0.95rem; margin-top: 4px; }
   .error.visible { display: block; }
   .loader { display: none; margin: 20px auto 0; width: 32px; height: 32px; border: 3px solid rgba(255,255,255,0.15); border-top-color: #e94560; border-radius: 50%; animation: spin 0.7s linear infinite; }
@@ -117,7 +99,7 @@
     <div class="anthem-section">
       <div class="anthem-title">🎵 Inno Nazionale</div>
       <a class="yt-thumb" id="ytThumb" target="_blank" rel="noopener">
-        <img id="ytThumbImg" src="" alt="Thumbnail inno nazionale" />
+        <img id="ytThumbImg" src="" alt="Ascolta l'inno su YouTube" />
         <div class="yt-play-overlay">▶</div>
       </a>
       <div class="anthem-note" id="anthemNote"></div>
@@ -129,81 +111,73 @@
   const input = document.getElementById('countryInput');
   input.addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
 
+  // Mappa nazione → video YouTube dell'inno (top nazioni)
+  const anthemMap = {
+    "italy": "vMNP2B4OyE4", "france": "pBLR3QSjgO0", "germany": "x3GKKTzPsX0",
+    "spain": "4oFnSKFDlY0", "japan": "0SfVvFgkodM", "united states": "HoAYRQCAbnQ",
+    "united kingdom": "lCKHfdbOTCA", "brazil": "R58DflNPPH0", "argentina": "OOv7OQWB3bQ",
+    "australia": "SNaLamCCLaQ", "canada": "7bKgEIBkMHg", "china": "rVq-ZMqMUjQ",
+    "russia": "ZIWpdDqLGp8", "india": "K9T9J38Kp_4", "mexico": "BUDWo4nOFGM",
+    "portugal": "oMkQZKPUf7g", "netherlands": "sXU4S0PLKNE", "belgium": "3L-pLVVu2K0",
+    "switzerland": "v4I5YVTefew", "sweden": "w5xN5BHjDfI", "norway": "T2hhzBjCEos",
+    "denmark": "FGVAhm4nAGI", "finland": "A0f1nMvfFqI", "poland": "Uav8i3N8Amc",
+    "ukraine": "EIFz_WSTuXY", "greece": "6rqFv8BHYAE", "turkey": "Ow8REIEyFsY",
+    "south korea": "NdFb2IvnJOM", "egypt": "WJNR1WOX_Hw", "south africa": "3mBFhJdXfwk"
+  };
+
   async function search() {
     const q = input.value.trim();
     if (!q) return;
 
     hide('result'); hide('error');
     show('loader');
-
-    // reset player
-    const ytThumb = document.getElementById('ytThumb');
-    ytThumb.classList.remove('visible');
+    document.getElementById('ytThumb').classList.remove('visible');
     document.getElementById('ytThumbImg').src = '';
 
     try {
-      const res = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: 1000,
-          tools: [{ type: "web_search_20250305", name: "web_search" }],
-          system: `Sei un assistente che risponde SOLO in JSON puro, senza markdown, senza backtick, senza testo aggiuntivo.
-Quando l'utente ti chiede info su una nazione:
-1. Trova la capitale ufficiale
-2. Cerca su YouTube il video ufficiale o più noto dell'inno nazionale della nazione. Estrai solo l'ID del video YouTube (11 caratteri).
+      const res = await fetch(`https://restcountries.com/v3.1/name/${encodeURIComponent(q)}?fields=name,capital,flag`);
 
-Rispondi ESCLUSIVAMENTE con questo JSON:
-{"found": true, "country": "Nome ufficiale in inglese", "capital": "Nome capitale", "flag": "emoji bandiera", "yt_id": "ID video YouTube", "anthem_name": "Nome dell'inno"}
-Se la nazione non esiste: {"found": false}`,
-          messages: [{ role: "user", content: `Trova capitale e inno nazionale su YouTube di: ${q}` }]
-        })
-      });
-
-      hide('loader');
-      const data = await res.json();
-
-      const text = data.content
-        .filter(b => b.type === 'text')
-        .map(b => b.text)
-        .join('');
-
-      let json;
-      try {
-        const clean = text.replace(/```json|```/g, '').trim();
-        json = JSON.parse(clean);
-      } catch {
-        showError('Risposta non valida. Riprova.');
-        return;
-      }
-
-      if (!json.found) {
+      if (!res.ok) {
+        hide('loader');
         showError('Nazione non trovata. Prova con un altro nome.');
         return;
       }
 
-      document.getElementById('flag').textContent = json.flag ?? '🏳️';
-      document.getElementById('countryName').textContent = json.country;
-      document.getElementById('capital').textContent = json.capital;
+      const data = await res.json();
+      const country = data[0];
+      const capital = country.capital?.[0] ?? 'Capitale non disponibile';
+      const commonName = country.name.common;
 
+      document.getElementById('flag').textContent = country.flag ?? '🏳️';
+      document.getElementById('countryName').textContent = commonName;
+      document.getElementById('capital').textContent = capital;
+
+      // Cerca inno nella mappa o genera link di ricerca YouTube
+      const key = commonName.toLowerCase();
+      const ytThumb = document.getElementById('ytThumb');
+      const ytThumbImg = document.getElementById('ytThumbImg');
       const anthemNote = document.getElementById('anthemNote');
+      const ytId = anthemMap[key];
 
-      if (json.yt_id) {
-        const ytThumb = document.getElementById('ytThumb');
-        document.getElementById('ytThumbImg').src = `https://img.youtube.com/vi/${json.yt_id}/hqdefault.jpg`;
-        ytThumb.href = `https://www.youtube.com/watch?v=${json.yt_id}`;
-        ytThumb.classList.add('visible');
-        anthemNote.textContent = json.anthem_name ?? '';
+      if (ytId) {
+        ytThumbImg.src = `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+        ytThumb.href = `https://www.youtube.com/watch?v=${ytId}`;
+        anthemNote.textContent = `Inno nazionale di ${commonName} — clicca per ascoltare su YouTube`;
       } else {
-        anthemNote.textContent = '⚠️ Video inno non trovato su YouTube.';
+        // Fallback: link di ricerca YouTube
+        const query = encodeURIComponent(`${commonName} national anthem`);
+        ytThumbImg.src = `https://img.youtube.com/vi/default/hqdefault.jpg`;
+        ytThumb.href = `https://www.youtube.com/results?search_query=${query}`;
+        anthemNote.textContent = `Clicca per cercare l'inno di ${commonName} su YouTube`;
       }
 
+      ytThumb.classList.add('visible');
+      hide('loader');
       show('result');
 
-    } catch (err) {
+    } catch {
       hide('loader');
-      showError('Errore di connessione. Riprova tra poco.');
+      showError('Errore di connessione. Controlla la rete e riprova.');
     }
   }
 
