@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capital Finder</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    font-family: 'Segoe UI', sans-serif;
+    padding: 20px;
+  }
+  .card {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 24px;
+    padding: 48px 40px;
+    width: 100%; max-width: 520px;
+    text-align: center;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+  }
+  .globe { font-size: 56px; margin-bottom: 16px; }
+  h1 { color: #fff; font-size: 1.8rem; font-weight: 700; margin-bottom: 8px; }
+  p.subtitle { color: rgba(255,255,255,0.5); font-size: 0.95rem; margin-bottom: 36px; }
+  .input-wrap { display: flex; gap: 10px; margin-bottom: 28px; }
+  input {
+    flex: 1; padding: 14px 18px; border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08);
+    color: #fff; font-size: 1rem; outline: none; transition: border 0.2s;
+  }
+  input::placeholder { color: rgba(255,255,255,0.35); }
+  input:focus { border-color: #e94560; }
+  button.search-btn {
+    padding: 14px 22px; border-radius: 12px; border: none;
+    background: #e94560; color: #fff; font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: background 0.2s, transform 0.1s;
+  }
+  button.search-btn:hover { background: #c73652; }
+  button.search-btn:active { transform: scale(0.97); }
+
+  .result {
+    display: none; background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 16px; padding: 24px;
+    animation: fadeIn 0.4s ease;
+  }
+  .result.visible { display: block; }
+  .flag { font-size: 48px; margin-bottom: 10px; }
+  .country-name { color: rgba(255,255,255,0.6); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .capital { color: #fff; font-size: 2rem; font-weight: 700; margin-bottom: 20px; }
+
+  .anthem-section { margin-top: 16px; }
+  .anthem-title { color: rgba(255,255,255,0.45); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+
+  .yt-thumb {
+    display: none;
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .yt-thumb.visible { display: block; }
+  .yt-thumb img {
+    width: 100%; display: block;
+    border-radius: 12px;
+    transition: opacity 0.2s;
+  }
+  .yt-thumb:hover img { opacity: 0.8; }
+  .yt-play-overlay {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 60px; height: 60px;
+    background: rgba(255,0,0,0.85);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    transition: transform 0.2s, background 0.2s;
+  }
+  .yt-thumb:hover .yt-play-overlay {
+    background: #ff0000;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+
+  .anthem-note { color: rgba(255,255,255,0.35); font-size: 0.78rem; margin-top: 10px; }
+
+  .error { display: none; color: #ff6b81; font-size: 0.95rem; margin-top: 4px; }
+  .error.visible { display: block; }
+  .loader { display: none; margin: 20px auto 0; width: 32px; height: 32px; border: 3px solid rgba(255,255,255,0.15); border-top-color: #e94560; border-radius: 50%; animation: spin 0.7s linear infinite; }
+  .loader.visible { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="globe">🌍</div>
+  <h1>Capital Finder</h1>
+  <p class="subtitle">Inserisci il nome di una nazione per scoprire la sua capitale e ascoltare il suo inno</p>
+  <div class="input-wrap">
+    <input type="text" id="countryInput" placeholder="es. Italia, France, Japan…" />
+    <button class="search-btn" onclick="search()">Cerca</button>
+  </div>
+  <div class="error" id="error"></div>
+  <div class="loader" id="loader"></div>
+  <div class="result" id="result">
+    <div class="flag" id="flag"></div>
+    <div class="country-name" id="countryName"></div>
+    <div class="capital" id="capital"></div>
+    <div class="anthem-section">
+      <div class="anthem-title">🎵 Inno Nazionale</div>
+      <a class="yt-thumb" id="ytThumb" target="_blank" rel="noopener">
+        <img id="ytThumbImg" src="" alt="Thumbnail inno nazionale" />
+        <div class="yt-play-overlay">▶</div>
+      </a>
+      <div class="anthem-note" id="anthemNote"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const input = document.getElementById('countryInput');
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') search(); });
+
+  async function search() {
+    const q = input.value.trim();
+    if (!q) return;
+
+    hide('result'); hide('error');
+    show('loader');
+
+    // reset player
+    const ytThumb = document.getElementById('ytThumb');
+    ytThumb.classList.remove('visible');
+    document.getElementById('ytThumbImg').src = '';
+
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          tools: [{ type: "web_search_20250305", name: "web_search" }],
+          system: `Sei un assistente che risponde SOLO in JSON puro, senza markdown, senza backtick, senza testo aggiuntivo.
+Quando l'utente ti chiede info su una nazione:
+1. Trova la capitale ufficiale
+2. Cerca su YouTube il video ufficiale o più noto dell'inno nazionale della nazione. Estrai solo l'ID del video YouTube (11 caratteri).
+
+Rispondi ESCLUSIVAMENTE con questo JSON:
+{"found": true, "country": "Nome ufficiale in inglese", "capital": "Nome capitale", "flag": "emoji bandiera", "yt_id": "ID video YouTube", "anthem_name": "Nome dell'inno"}
+Se la nazione non esiste: {"found": false}`,
+          messages: [{ role: "user", content: `Trova capitale e inno nazionale su YouTube di: ${q}` }]
+        })
+      });
+
+      hide('loader');
+      const data = await res.json();
+
+      const text = data.content
+        .filter(b => b.type === 'text')
+        .map(b => b.text)
+        .join('');
+
+      let json;
+      try {
+        const clean = text.replace(/```json|```/g, '').trim();
+        json = JSON.parse(clean);
+      } catch {
+        showError('Risposta non valida. Riprova.');
+        return;
+      }
+
+      if (!json.found) {
+        showError('Nazione non trovata. Prova con un altro nome.');
+        return;
+      }
+
+      document.getElementById('flag').textContent = json.flag ?? '🏳️';
+      document.getElementById('countryName').textContent = json.country;
+      document.getElementById('capital').textContent = json.capital;
+
+      const anthemNote = document.getElementById('anthemNote');
+
+      if (json.yt_id) {
+        const ytThumb = document.getElementById('ytThumb');
+        document.getElementById('ytThumbImg').src = `https://img.youtube.com/vi/${json.yt_id}/hqdefault.jpg`;
+        ytThumb.href = `https://www.youtube.com/watch?v=${json.yt_id}`;
+        ytThumb.classList.add('visible');
+        anthemNote.textContent = json.anthem_name ?? '';
+      } else {
+        anthemNote.textContent = '⚠️ Video inno non trovato su YouTube.';
+      }
+
+      show('result');
+
+    } catch (err) {
+      hide('loader');
+      showError('Errore di connessione. Riprova tra poco.');
+    }
+  }
+
+  function show(id) { document.getElementById(id).classList.add('visible'); }
+  function hide(id) { document.getElementById(id).classList.remove('visible'); }
+  function showError(msg) {
+    const el = document.getElementById('error');
+    el.textContent = msg;
+    el.classList.add('visible');
+  }
+</script>
+</body>
+</html>
